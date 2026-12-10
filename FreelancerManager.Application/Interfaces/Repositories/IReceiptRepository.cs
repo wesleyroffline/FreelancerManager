@@ -14,7 +14,7 @@ public interface IReceiptRepository
 
     Task<IReadOnlyList<Receipt>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    void Update(Receipt receipt);
+    Task UpdateAsync(Receipt receipt, CancellationToken cancellationToken = default);
 
-    void Delete(Receipt receipt);
+    Task DeleteAsync(Receipt receipt, CancellationToken cancellationToken = default);
 }

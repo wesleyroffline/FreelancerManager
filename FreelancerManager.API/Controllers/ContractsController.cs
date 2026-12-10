@@ -28,4 +28,18 @@ public sealed class ContractsController(IContractService service) : ControllerBa
         var contracts = await service.GetAllAsync(cancellationToken);
         return Ok(contracts);
     }
+
+    [HttpPut("{id:guid}/complete")]
+    public async Task<IActionResult> Complete(Guid id, CancellationToken cancellationToken)
+    {
+        var contract = await service.CompleteAsync(id, cancellationToken);
+        return Ok(contract);
+    }
+
+    [HttpPut("{id:guid}/cancel")]
+    public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
+    {
+        var contract = await service.CancelAsync(id, cancellationToken);
+        return Ok(contract);
+    }
 }
