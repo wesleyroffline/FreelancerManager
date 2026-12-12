@@ -12,12 +12,22 @@ Este projeto é a peça central do meu portfólio de desenvolvimento back-end. O
 
 A demo está no ar em **https://freelancermanager.onrender.com/**, hospedada gratuitamente no Render.
 
-- **Conta demo:** `demo@freelancermanager.dev` — a senha da conta demo será publicada aqui em breve. Enquanto isso, você também pode criar sua própria conta em segundos pela tela de cadastro.
+- **Conta demo:** e-mail `demo@freelancermanager.dev`, senha `Demo@2026`. Se preferir, você também pode criar sua própria conta em segundos pela tela de cadastro.
 - A conta demo é criada automaticamente na inicialização, já com clientes, contratos e recibos fictícios para exploração.
 - **Cold start:** no plano gratuito, o serviço dorme após um período de inatividade, então o primeiro acesso pode demorar alguns segundos a mais enquanto ele acorda.
 - **Dados temporários:** o disco da demo é efêmero e o banco pode resetar em um novo deploy. Quando isso acontece, a conta demo e seus dados fictícios são recriados automaticamente pelo seed de inicialização. Não use a demo para guardar dados reais.
 
 A documentação interativa da API também está disponível na demo, em [/swagger](https://freelancermanager.onrender.com/swagger).
+
+## Screenshots
+
+![Tela de login do FreelancerManager](docs/images/login.png)
+
+![Tela de clientes com dados fictícios da conta demo](docs/images/clients.png)
+
+![Tela de contratos com status ativo, concluído e cancelado](docs/images/contracts.png)
+
+![Tela de recibos com valores bruto, imposto e líquido](docs/images/receipts.png)
 
 ## Funcionalidades
 
@@ -191,7 +201,6 @@ Concluir ou cancelar um contrato que não está ativo devolve 400; um id inexist
 
 ## Roadmap
 
-- [ ] Screenshots da interface neste README
 - [ ] CRUD completo, com edição de clientes e contratos, busca e paginação nas listagens
 - [ ] Refresh token e recuperação de senha
 - [ ] PostgreSQL gerenciado para persistência real em produção
