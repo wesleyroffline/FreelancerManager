@@ -40,15 +40,21 @@ namespace FreelancerManager.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Document")
-                        .IsUnique()
-                        .HasDatabaseName("IX_Clients_Document_Unique");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Clients_UserId");
 
-                    b.HasIndex("Email")
+                    b.HasIndex("UserId", "Document")
                         .IsUnique()
-                        .HasDatabaseName("IX_Clients_Email_Unique");
+                        .HasDatabaseName("IX_Clients_UserId_Document_Unique");
+
+                    b.HasIndex("UserId", "Email")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Clients_UserId_Email_Unique");
 
                     b.ToTable("Clients", (string)null);
                 });
@@ -126,6 +132,47 @@ namespace FreelancerManager.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_Receipts_ReceiptNumber_Unique");
 
                     b.ToTable("Receipts", (string)null);
+                });
+
+            modelBuilder.Entity("FreelancerManager.Domain.Entities.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Users_Email_Unique");
+
+                    b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("FreelancerManager.Domain.Entities.Client", b =>
+                {
+                    b.HasOne("FreelancerManager.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FreelancerManager.Domain.Entities.Contract", b =>
