@@ -107,12 +107,25 @@ dotnet run --project FreelancerManager.API
 5 - Para abrir o Front-end, acesse http://localhost:5148/ no navegador. A API serve os arquivos da pasta FreelancerManagerWeb; não é mais necessário abrir o index.html via file://. Para apontar o front para outra API, defina window.FREELANCER_API_BASE_URL antes de carregar o app.js.
 
 Observações
-- A autenticação multiusuário exige uma migration (tabela de usuários, dono do cliente e índices únicos por usuário). Gere-a com:
-  dotnet ef migrations add AddUsersAndClientOwnership --project FreelancerManager.Infrastructure --startup-project FreelancerManager.API
-  Confira se o arquivo FreelancerManagerDbContextModelSnapshot.cs foi modificado e commite a migration junto com o snapshot.
+- A migration da autenticação multiusuário (tabela de usuários, dono do cliente e índices únicos por usuário) já está no repositório e é aplicada automaticamente na inicialização.
 - Bancos locais antigos têm clientes sem dono e são incompatíveis com o isolamento: apague o arquivo freelancer.db local de desenvolvimento (na pasta FreelancerManager.API) antes de rodar a nova versão, e cadastre seu usuário pelo front-end.
 - O CORS aceita apenas origens locais (localhost / 127.0.0.1).
 - CI: a cada push ou pull request para a main, o GitHub Actions roda dotnet build e dotnet test.
+
+Deploy (demo pública)
+O projeto está preparado para deploy gratuito no Render via Docker, usando o Dockerfile e o blueprint render.yaml da raiz do repositório. A cada push na main, o Render reconstrói a imagem e publica a nova versão, com HTTPS automático.
+
+Variáveis de ambiente necessárias no painel do Render (nenhum segredo fica no código):
+- Jwt__Key — chave longa e aleatória de assinatura do JWT (pelo menos 32 caracteres), gerada só para produção.
+- Demo__Email e Demo__Password — conta demo da vitrine. Na inicialização, se essas variáveis existirem, a API cria esse usuário com clientes, contratos e recibos fictícios, para qualquer visitante explorar o sistema sem se cadastrar.
+- Swagger__Enabled=true — expõe o /swagger também fora do ambiente de desenvolvimento.
+
+Avisos honestos da demo gratuita: o serviço dorme após cerca de 15 minutos sem acesso, então o primeiro carregamento pode levar de 30 a 60 segundos; e o disco é efêmero, ou seja, o banco SQLite pode resetar em um novo deploy — por isso a conta demo é recriada automaticamente a cada inicialização. Para uso real e persistente, o próximo passo seria migrar para um PostgreSQL gerenciado.
+
+Também é possível rodar a imagem localmente:
+docker build -t freelancermanager .
+docker run -p 8080:8080 -e Jwt__Key="<sua-chave-longa-e-aleatoria>" -e Demo__Email="demo@example.com" -e Demo__Password="<senha-demo>" freelancermanager
+Depois acesse http://localhost:8080/.
 
 Autor
 Wesley R Offline
