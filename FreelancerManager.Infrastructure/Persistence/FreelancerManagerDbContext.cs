@@ -6,6 +6,7 @@ namespace FreelancerManager.Infrastructure.Persistence;
 public sealed class FreelancerManagerDbContext(DbContextOptions<FreelancerManagerDbContext> options)
     : DbContext(options)
 {
+    public DbSet<User> Users => Set<User>();
     public DbSet<Receipt> Receipts => Set<Receipt>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<Contract> Contracts => Set<Contract>();

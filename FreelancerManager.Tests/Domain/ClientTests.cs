@@ -7,10 +7,12 @@ namespace FreelancerManager.Tests.Domain;
 
 public class ClientTests
 {
+    private static readonly Guid UserId = Guid.NewGuid();
+
     [Fact]
     public void Constructor_Should_Store_Digits_Only_For_Valid_Cpf()
     {
-        var client = new Client("Maria", "Maria@Exemplo.com", "529.982.247-25");
+        var client = new Client(UserId, "Maria", "Maria@Exemplo.com", "529.982.247-25");
 
         client.Document.Should().Be("52998224725");
         client.Email.Should().Be("maria@exemplo.com");
@@ -19,7 +21,7 @@ public class ClientTests
     [Fact]
     public void Constructor_Should_Store_Digits_Only_For_Valid_Cnpj()
     {
-        var client = new Client("Empresa XYZ", "contato@empresa.com", "11.222.333/0001-81");
+        var client = new Client(UserId, "Empresa XYZ", "contato@empresa.com", "11.222.333/0001-81");
 
         client.Document.Should().Be("11222333000181");
     }
@@ -32,7 +34,7 @@ public class ClientTests
     [InlineData("")] // vazio
     public void Constructor_Should_Throw_DomainException_When_Document_Is_Invalid(string document)
     {
-        Action act = () => new Client("Maria", "maria@exemplo.com", document);
+        Action act = () => new Client(UserId, "Maria", "maria@exemplo.com", document);
 
         act.Should().Throw<DomainException>()
             .WithMessage("*documento*");
@@ -44,7 +46,7 @@ public class ClientTests
     [InlineData("")]
     public void Constructor_Should_Throw_DomainException_When_Email_Is_Invalid(string email)
     {
-        Action act = () => new Client("Maria", email, "52998224725");
+        Action act = () => new Client(UserId, "Maria", email, "52998224725");
 
         act.Should().Throw<DomainException>()
             .WithMessage("*e-mail*");

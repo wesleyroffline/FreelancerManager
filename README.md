@@ -29,7 +29,7 @@ JavaScript Vanilla (Fetch API para consumo dos endpoints e manipulação de DOM)
 Arquitetura
 A solução está dividida em quatro camadas isoladas:
 
-Domain: O coração do sistema. Contém as entidades (Client, Contract, Receipt), Enums e as Exceções de Domínio. Não possui dependências externas.
+Domain: O coração do sistema. Contém as entidades (User, Client, Contract, Receipt), Enums e as Exceções de Domínio. Não possui dependências externas.
 
 Application: Onde ficam os casos de uso, DTOs, Interfaces dos Repositórios e Serviços.
 
@@ -46,11 +46,13 @@ Cálculo de impostos flexível (inserido via porcentagem no ato da emissão do r
 
 Integridade referencial: regras que impedem a exclusão de clientes que possuem contratos ativos vinculados (regra aplicada no back-end; a API devolve 409).
 
-Validação de CPF/CNPJ (dígitos verificadores) e de e-mail; e-mail e documento do cliente são únicos.
+Validação de CPF/CNPJ (dígitos verificadores) e de e-mail; e-mail e documento do cliente são únicos por freelancer.
 
 Ciclo de vida do contrato: concluir ou cancelar um contrato ativo.
 
-Tratamento global de exceções para padronizar os retornos da API (HTTP 400, 404, 409, 500).
+Tratamento global de exceções para padronizar os retornos da API (HTTP 400, 401, 404, 409, 500).
+
+Autenticação JWT multiusuário: cada freelancer se cadastra, faz login e só enxerga os próprios clientes, contratos e recibos. Acessar dado de outro usuário devolve 404, sem revelar que ele existe. Senhas são guardadas apenas como hash PBKDF2-HMAC-SHA256 com salt.
 
 Endpoints de contratos
 PUT /api/contracts/{id}/complete — conclui um contrato ativo.
@@ -63,6 +65,26 @@ Erros da API
 404 — o recurso referenciado não existe (ex: criar um contrato para um cliente inexistente, ou um recibo para um contrato inexistente).
 
 409 — conflito com o estado atual (ex: excluir um cliente com contratos ativos, ou cadastrar um e-mail, documento ou número de recibo já utilizado).
+
+
+Autenticação
+Endpoints públicos:
+
+POST /api/auth/register — cria a conta (nome, e-mail, senha com pelo menos 8 caracteres) e já devolve o token JWT. E-mail já cadastrado devolve 409.
+
+POST /api/auth/login — devolve o token JWT. E-mail inexistente e senha errada devolvem o mesmo 401 genérico ("E-mail ou senha inválidos.").
+
+Endpoints protegidos (header Authorization: Bearer <token>):
+
+GET /api/auth/me — dados do usuário logado.
+
+Todos os endpoints de clientes, contratos e recibos exigem token válido e retornam apenas os dados do dono do token.
+
+A chave de assinatura do JWT nunca fica no código nem no appsettings.json. Em desenvolvimento, configure com user-secrets usando uma chave longa e aleatória gerada por você (pelo menos 32 caracteres; não reutilize exemplos de tutoriais):
+
+dotnet user-secrets set "Jwt:Key" "<sua-chave-longa-e-aleatoria>" --project FreelancerManager.API
+
+Em produção, use a variável de ambiente Jwt__Key. Sem uma chave válida, a API se recusa a iniciar e explica o motivo. No front-end, o token fica em sessionStorage e é descartado ao sair ou ao receber 401.
 
 Como rodar o projeto
 O projeto foi desenhado para ser facilmente testado por qualquer pessoa. O banco de dados SQLite é criado e atualizado automaticamente na primeira execução, sem a necessidade de instalar servidores de banco de dados.
@@ -78,15 +100,18 @@ Passo a passo:
 1 - Clone o repositório:
 git clone https://github.com/wesleyroffline/FreelancerManager.git
 cd FreelancerManager
-2 - Rode a API (as migrações do banco de dados serão aplicadas automaticamente):
+2 - Configure a chave JWT com user-secrets (ver seção "Autenticação" acima). Sem ela a API não inicia.
+3 - Rode a API (as migrações do banco de dados serão aplicadas automaticamente):
 dotnet run --project FreelancerManager.API
-3 - A API estará rodando em http://localhost:5148. Você pode acessar a documentação interativa (Swagger) em: http://localhost:5148/swagger.
-4 - Para abrir o Front-end, acesse http://localhost:5148/ no navegador. A API serve os arquivos da pasta FreelancerManagerWeb; não é mais necessário abrir o index.html via file://. Para apontar o front para outra API, defina window.FREELANCER_API_BASE_URL antes de carregar o app.js.
+4 - A API estará rodando em http://localhost:5148. Você pode acessar a documentação interativa (Swagger) em: http://localhost:5148/swagger.
+5 - Para abrir o Front-end, acesse http://localhost:5148/ no navegador. A API serve os arquivos da pasta FreelancerManagerWeb; não é mais necessário abrir o index.html via file://. Para apontar o front para outra API, defina window.FREELANCER_API_BASE_URL antes de carregar o app.js.
 
 Observações
-- Os índices únicos de e-mail e documento do cliente exigem uma migration. Gere-a com:
-  dotnet ef migrations add AddClientUniqueIndexes --project FreelancerManager.Infrastructure --startup-project FreelancerManager.API
-- O CORS aceita apenas origens locais (localhost / 127.0.0.1). A autenticação completa (ex: JWT) ainda é um próximo passo e não está implementada: hoje a API continua aberta para quem tiver acesso local a ela.
+- A autenticação multiusuário exige uma migration (tabela de usuários, dono do cliente e índices únicos por usuário). Gere-a com:
+  dotnet ef migrations add AddUsersAndClientOwnership --project FreelancerManager.Infrastructure --startup-project FreelancerManager.API
+  Confira se o arquivo FreelancerManagerDbContextModelSnapshot.cs foi modificado e commite a migration junto com o snapshot.
+- Bancos locais antigos têm clientes sem dono e são incompatíveis com o isolamento: apague o arquivo freelancer.db local de desenvolvimento (na pasta FreelancerManager.API) antes de rodar a nova versão, e cadastre seu usuário pelo front-end.
+- O CORS aceita apenas origens locais (localhost / 127.0.0.1).
 - CI: a cada push ou pull request para a main, o GitHub Actions roda dotnet build e dotnet test.
 
 Autor

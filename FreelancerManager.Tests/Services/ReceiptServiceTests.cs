@@ -11,6 +11,8 @@ namespace FreelancerManager.Tests.Services;
 
 public class ReceiptServiceTests
 {
+    private static readonly Guid UserId = Guid.NewGuid();
+
     private readonly Mock<IReceiptRepository> _repositoryMock;
     private readonly Mock<ITaxCalculationStrategy> _taxStrategyMock;
     private readonly Mock<IContractRepository> _contractRepositoryMock;
@@ -25,7 +27,7 @@ public class ReceiptServiceTests
 
         // Por padrão, o contrato referenciado existe.
         _contractRepositoryMock
-            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Contract(Guid.NewGuid(), "Projeto Teste", 1000m, DateTime.UtcNow));
 
         // Instanciando o Service real, mas passando as dependências falsas
@@ -45,7 +47,7 @@ public class ReceiptServiceTests
             .Returns(100m);
 
         // Act (Ação)
-        var result = await _service.CreateAsync(request);
+        var result = await _service.CreateAsync(UserId, request);
 
         // Assert (Verificação)
 
@@ -63,7 +65,7 @@ public class ReceiptServiceTests
         _taxStrategyMock.Verify(x => x.CalculateDeduction(1000m, 10m), Times.Once);
 
         // 4. O Service verificou se o contrato existe?
-        _contractRepositoryMock.Verify(x => x.GetByIdAsync(request.ContractId, It.IsAny<CancellationToken>()), Times.Once);
+        _contractRepositoryMock.Verify(x => x.GetByIdAsync(UserId, request.ContractId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -71,14 +73,14 @@ public class ReceiptServiceTests
     {
         // Arrange
         _contractRepositoryMock
-            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Contract?)null);
 
         var request = new CreateReceiptRequestDto(
             Guid.NewGuid(), "REC-404", 1000m, 10m, "PIX");
 
         // Act
-        Func<Task> act = () => _service.CreateAsync(request);
+        Func<Task> act = () => _service.CreateAsync(UserId, request);
 
         // Assert
         await act.Should().ThrowAsync<NotFoundException>()
@@ -94,11 +96,11 @@ public class ReceiptServiceTests
 
         // Simulando que o banco retornou null (recibo não existe)
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(id, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdAsync(UserId, id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Receipt?)null);
 
         // Act
-        var result = await _service.GetByIdAsync(id);
+        var result = await _service.GetByIdAsync(UserId, id);
 
         // Assert
         result.Should().BeNull();
