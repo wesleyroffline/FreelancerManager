@@ -117,6 +117,7 @@ function showAuthMessage(text, type) {
 }
 
 function showAuth() {
+    document.body.classList.add('auth-mode');
     authPanel.classList.remove('hidden');
     appTabs.classList.add('hidden');
     appWorkspace.classList.add('hidden');
@@ -125,6 +126,7 @@ function showAuth() {
 }
 
 function showApp() {
+    document.body.classList.remove('auth-mode');
     authPanel.classList.add('hidden');
     appTabs.classList.remove('hidden');
     appWorkspace.classList.remove('hidden');
