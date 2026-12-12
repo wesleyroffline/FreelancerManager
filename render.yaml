@@ -1,0 +1,27 @@
+# Blueprint do Render — demo pública gratuita do FreelancerManager.
+# Nenhum segredo fica neste arquivo: os valores marcados com
+# sync: false são preenchidos no painel do Render.
+services:
+  - type: web
+    name: freelancermanager
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      # Chave de assinatura do JWT: gerar uma NOVA no painel (longa e
+      # aleatória, pelo menos 32 caracteres), diferente da local.
+      - key: Jwt__Key
+        sync: false
+      # Conta demo da vitrine: o seed cria esse usuário com dados
+      # fictícios na inicialização, mesmo se o banco resetar.
+      - key: Demo__Email
+        sync: false
+      - key: Demo__Password
+        sync: false
+      # Swagger visível na demo para exploração técnica da API.
+      - key: Swagger__Enabled
+        value: "true"

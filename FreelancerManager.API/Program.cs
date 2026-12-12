@@ -1,6 +1,7 @@
 using System.Text;
 using FreelancerManager.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -15,6 +16,16 @@ using FreelancerManager.API.Middlewares;
 using FreelancerManager.Application.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Plataformas de deploy (Render etc.) injetam a porta na variável PORT.
+// Sem PORT (desenvolvimento local), vale o launchSettings (5148).
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port)
+    && int.TryParse(port, out var portNumber)
+    && portNumber is > 0 and <= 65535)
+{
+    builder.WebHost.UseUrls($"http://+:{portNumber}");
+}
 //  Serviços
 builder.Services.AddControllers();
 
@@ -146,20 +157,53 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<FreelancerManagerDbContext>();
     await db.Database.MigrateAsync();
+
+    // Seed opcional da conta demo (Demo__Email/Demo__Password). Sem as
+    // variáveis, nada é criado. Útil na demo pública, onde o disco é
+    // efêmero e o banco pode resetar a cada deploy.
+    var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    await DemoDataSeeder.SeedAsync(
+        db,
+        passwordHasher,
+        builder.Configuration["Demo:Email"],
+        builder.Configuration["Demo:Password"]);
 }
 
 
 // Pipeline HTTP
 
-if (app.Environment.IsDevelopment())
+// Atrás do proxy da plataforma (Render termina o TLS e fala HTTP com o
+// container): confiar nos headers X-Forwarded-* para enxergar o esquema
+// e o IP reais, sem redirect HTTPS em loop.
+var forwardedHeaders = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedHeaders.KnownIPNetworks.Clear();
+forwardedHeaders.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeaders);
+
+// Swagger em Development sempre; fora dele, só com Swagger__Enabled=true
+// (usado na demo pública para recrutadores técnicos explorarem a API).
+if (app.Environment.IsDevelopment()
+    || builder.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Redirect HTTPS só em Development: em produção quem cuida do TLS é o
+// proxy da plataforma; redirecionar aqui geraria loop.
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseAuthentication();
 app.UseAuthorization();
+// Health check público para a plataforma de deploy (Render).
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }))
+    .AllowAnonymous();
+
 app.MapControllers();
 
 app.Run();
