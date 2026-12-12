@@ -19,19 +19,66 @@
                     <span class="summary-pill__label">Status do Sistema</span>
                     <span class="summary-pill__value" style="color: #4ade80;">Online</span>
                 </div>
+                <div class="summary-pill hidden" id="user-pill">
+                    <span class="summary-pill__label">Freelancer</span>
+                    <span class="summary-pill__value" id="user-name"></span>
+                </div>
+                <button id="logout-btn" class="btn-secondary hidden" type="button">Sair</button>
             </div>
         </div>
     </header>
 
+
+    <!-- AUTENTICAÇÃO -->
+    <main class="auth-wrap" id="auth-panel">
+        <section class="panel auth-card">
+            <div class="panel__header">
+                <h2 id="auth-title">Entrar</h2>
+                <p id="auth-subtitle">Acesse com seu e-mail e senha para ver seus clientes, contratos e recibos.</p>
+            </div>
+            <div id="auth-message" class="message hidden"></div>
+            <form id="login-form">
+                <div class="field">
+                    <label for="loginEmail">E-mail</label>
+                    <input type="email" id="loginEmail" required placeholder="voce@exemplo.com" autocomplete="email">
+                </div>
+                <div class="field">
+                    <label for="loginPassword">Senha</label>
+                    <input type="password" id="loginPassword" required placeholder="Sua senha" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn-primary">Entrar</button>
+            </form>
+            <form id="register-form" class="hidden">
+                <div class="field">
+                    <label for="registerName">Nome</label>
+                    <input type="text" id="registerName" required placeholder="Seu nome" autocomplete="name">
+                </div>
+                <div class="field">
+                    <label for="registerEmail">E-mail</label>
+                    <input type="email" id="registerEmail" required placeholder="voce@exemplo.com" autocomplete="email">
+                </div>
+                <div class="field">
+                    <label for="registerPassword">Senha (mínimo 8 caracteres)</label>
+                    <input type="password" id="registerPassword" required minlength="8" placeholder="Crie uma senha" autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn-primary">Criar conta</button>
+            </form>
+            <p class="auth-switch">
+                <span id="auth-switch-text">Ainda não tem conta?</span>
+                <button id="auth-switch-btn" class="btn-link" type="button">Cadastre-se</button>
+            </p>
+        </section>
+    </main>
+
     <!-- Barra de Navegação por Abas -->
-    <nav class="tabs-nav">
+    <nav class="tabs-nav hidden" id="app-tabs">
         <button class="tab-btn active" data-target="tab-clients">Clientes</button>
         <button class="tab-btn" data-target="tab-contracts">Contratos</button>
         <button class="tab-btn" data-target="tab-receipts">Recibos</button>
     </nav>
 
     <!-- Área de Trabalho (Grid) -->
-    <main class="workspace">
+    <main class="workspace hidden" id="app-workspace">
         <div id="message" class="message hidden" style="grid-column: 1 / -1;"></div>
 
         <!-- ABA: CLIENTES -->

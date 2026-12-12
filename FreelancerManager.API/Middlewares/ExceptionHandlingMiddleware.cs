@@ -30,6 +30,12 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
 
 		switch (exception)
 		{
+			// 0. Credenciais inválidas / token sem usuário válido
+			case InvalidCredentialsException credentialsEx:
+				statusCode = HttpStatusCode.Unauthorized;
+				message = credentialsEx.Message;
+				break;
+
 			// 1. Recurso referenciado não existe
 			case NotFoundException notFoundEx:
 				statusCode = HttpStatusCode.NotFound;

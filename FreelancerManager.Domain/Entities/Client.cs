@@ -6,6 +6,7 @@ namespace FreelancerManager.Domain.Entities;
 public sealed class Client
 {
     public Guid Id { get; private set; }
+    public Guid UserId { get; private set; } // Freelancer dono deste cliente
     public string Name { get; private set; } = null!;
     public string Email { get; private set; } = null!;
     public string Document { get; private set; } = null!; // CPF ou CNPJ, apenas dígitos
@@ -13,17 +14,25 @@ public sealed class Client
 
     private Client() { }
 
-    public Client(string name, string email, string document)
+    public Client(Guid userId, string name, string email, string document)
     {
+        ValidateUserId(userId);
         ValidateName(name);
         var normalizedEmail = ValidateEmail(email);
         var normalizedDocument = ValidateDocument(document);
 
         Id = Guid.NewGuid();
+        UserId = userId;
         Name = name.Trim();
         Email = normalizedEmail;
         Document = normalizedDocument;
         CreatedAt = DateTime.UtcNow;
+    }
+
+    private static void ValidateUserId(Guid userId)
+    {
+        if (userId == Guid.Empty)
+            throw new DomainException("O ID do usuário é obrigatório.");
     }
 
     private static void ValidateName(string name)

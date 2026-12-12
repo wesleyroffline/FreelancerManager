@@ -79,6 +79,131 @@ function contractStatusLabel(status) {
     }
 }
 
+
+// ==========================================
+// AUTENTICAÇÃO (JWT em sessionStorage)
+// ==========================================
+const TOKEN_KEY = 'freelancermanager_token';
+const USER_NAME_KEY = 'freelancermanager_user_name';
+
+const authPanel = document.getElementById('auth-panel');
+const appTabs = document.getElementById('app-tabs');
+const appWorkspace = document.getElementById('app-workspace');
+const loginForm = document.getElementById('login-form');
+const registerForm = document.getElementById('register-form');
+const authMessageDiv = document.getElementById('auth-message');
+const userPill = document.getElementById('user-pill');
+const userNameSpan = document.getElementById('user-name');
+const logoutBtn = document.getElementById('logout-btn');
+
+function getToken() {
+    return sessionStorage.getItem(TOKEN_KEY);
+}
+
+function saveSession(data) {
+    sessionStorage.setItem(TOKEN_KEY, data.token);
+    sessionStorage.setItem(USER_NAME_KEY, data.name || '');
+}
+
+function clearSession() {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_NAME_KEY);
+}
+
+function showAuthMessage(text, type) {
+    authMessageDiv.textContent = text;
+    authMessageDiv.className = `message ${type}`;
+    authMessageDiv.classList.remove('hidden');
+}
+
+function showAuth() {
+    authPanel.classList.remove('hidden');
+    appTabs.classList.add('hidden');
+    appWorkspace.classList.add('hidden');
+    userPill.classList.add('hidden');
+    logoutBtn.classList.add('hidden');
+}
+
+function showApp() {
+    authPanel.classList.add('hidden');
+    appTabs.classList.remove('hidden');
+    appWorkspace.classList.remove('hidden');
+    const name = sessionStorage.getItem(USER_NAME_KEY);
+    userNameSpan.textContent = name || '';
+    userPill.classList.toggle('hidden', !name);
+    logoutBtn.classList.remove('hidden');
+}
+
+// Todas as chamadas à API passam por aqui: injeta o Bearer token e,
+// em 401, limpa a sessão e volta para a tela de login.
+async function apiFetch(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    const token = getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+        clearSession();
+        showAuth();
+        showAuthMessage('Sua sessão expirou. Entre novamente.', 'error');
+    }
+
+    return res;
+}
+
+async function handleAuthSubmit(path, data, form) {
+    try {
+        const res = await apiFetch(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        if (!res.ok) throw new Error(await readErrorMessage(res, 'Não foi possível autenticar.'));
+
+        saveSession(await res.json());
+        form.reset();
+        showApp();
+        loadClients();
+        loadContracts();
+        loadReceiptsTable();
+    } catch (err) { showAuthMessage(err.message, 'error'); }
+}
+
+loginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    handleAuthSubmit('/auth/login', {
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value
+    }, loginForm);
+});
+
+registerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    handleAuthSubmit('/auth/register', {
+        name: document.getElementById('registerName').value,
+        email: document.getElementById('registerEmail').value,
+        password: document.getElementById('registerPassword').value
+    }, registerForm);
+});
+
+document.getElementById('auth-switch-btn').addEventListener('click', () => {
+    const showingLogin = !loginForm.classList.contains('hidden');
+    loginForm.classList.toggle('hidden', showingLogin);
+    registerForm.classList.toggle('hidden', !showingLogin);
+    document.getElementById('auth-title').textContent = showingLogin ? 'Criar conta' : 'Entrar';
+    document.getElementById('auth-switch-text').textContent =
+        showingLogin ? 'Já tem conta?' : 'Ainda não tem conta?';
+    document.getElementById('auth-switch-btn').textContent =
+        showingLogin ? 'Entrar' : 'Cadastre-se';
+    authMessageDiv.classList.add('hidden');
+});
+
+logoutBtn.addEventListener('click', () => {
+    clearSession();
+    showAuth();
+});
+
 // ==========================================
 // CLIENTES
 // ==========================================
@@ -91,7 +216,7 @@ clientForm.addEventListener('submit', async (e) => {
     };
 
     try {
-        const res = await fetch(`${API_BASE_URL}/clients`, {
+        const res = await apiFetch('/clients', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -106,7 +231,8 @@ clientForm.addEventListener('submit', async (e) => {
 
 async function loadClients() {
     try {
-        const res = await fetch(`${API_BASE_URL}/clients`);
+        const res = await apiFetch('/clients');
+        if (!res.ok) throw new Error(await readErrorMessage(res, 'Erro ao carregar clientes.'));
         const clients = await res.json();
 
         // 1. Preenche Tabela de Consulta (Atualizado com a coluna Ações)
@@ -137,7 +263,7 @@ async function deleteClient(id) {
     try {
         if (!confirm("Tem certeza que deseja excluir este cliente?")) return;
 
-        const res = await fetch(`${API_BASE_URL}/clients/${id}`, { method: 'DELETE' });
+        const res = await apiFetch(`/clients/${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error(await readErrorMessage(res, 'Erro ao excluir cliente.'));
 
         showMessage('Cliente excluído com sucesso!', 'success');
@@ -160,7 +286,7 @@ contractForm.addEventListener('submit', async (e) => {
     };
 
     try {
-        const res = await fetch(`${API_BASE_URL}/contracts`, {
+        const res = await apiFetch('/contracts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -175,7 +301,8 @@ contractForm.addEventListener('submit', async (e) => {
 
 async function loadContracts() {
     try {
-        const res = await fetch(`${API_BASE_URL}/contracts`);
+        const res = await apiFetch('/contracts');
+        if (!res.ok) throw new Error(await readErrorMessage(res, 'Erro ao carregar contratos.'));
         const contracts = await res.json();
 
         const tbody = document.getElementById('contracts-table-body');
@@ -214,7 +341,7 @@ receiptForm.addEventListener('submit', async (e) => {
     };
 
     try {
-        const res = await fetch(`${API_BASE_URL}/receipts`, {
+        const res = await apiFetch('/receipts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
@@ -231,7 +358,8 @@ receiptForm.addEventListener('submit', async (e) => {
 
 async function loadReceiptsTable() {
     try {
-        const res = await fetch(`${API_BASE_URL}/receipts`);
+        const res = await apiFetch('/receipts');
+        if (!res.ok) throw new Error(await readErrorMessage(res, 'Erro ao carregar recibos.'));
         const receipts = await res.json();
 
         const tbody = document.getElementById('receipts-table-body');
@@ -256,7 +384,7 @@ async function loadReceiptsTable() {
 async function deleteReceipt(id) {
     if (!confirm('Excluir este recibo?')) return;
     try {
-        const res = await fetch(`${API_BASE_URL}/receipts/${id}`, { method: 'DELETE' });
+        const res = await apiFetch(`/receipts/${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error(await readErrorMessage(res, 'Erro ao excluir.'));
         showMessage('Recibo excluído!', 'success');
         loadReceiptsTable();
@@ -266,7 +394,25 @@ async function deleteReceipt(id) {
 // ==========================================
 // INICIALIZAÇÃO
 // ==========================================
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    if (!getToken()) {
+        showAuth();
+        return;
+    }
+
+    // Valida o token guardado e atualiza o nome exibido.
+    try {
+        const res = await apiFetch('/auth/me');
+        if (!res.ok) throw new Error('Sessão inválida.');
+        const me = await res.json();
+        sessionStorage.setItem(USER_NAME_KEY, me.name || '');
+    } catch {
+        clearSession();
+        showAuth();
+        return;
+    }
+
+    showApp();
     loadClients();
     loadContracts();
     loadReceiptsTable();

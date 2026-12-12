@@ -12,14 +12,18 @@ public sealed class ClientRepository(FreelancerManagerDbContext context) : IClie
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<Client?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Client?> GetByIdAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
     {
-        return await context.Clients.FindAsync([id], cancellationToken);
+        // Filtrado pelo dono: cliente de outro freelancer retorna null (404).
+        return await context.Clients
+            .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Client>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Client>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        return await context.Clients.AsNoTracking().ToListAsync(cancellationToken);
+        return await context.Clients.AsNoTracking()
+            .Where(c => c.UserId == userId)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task DeleteAsync(Client client, CancellationToken cancellationToken = default)

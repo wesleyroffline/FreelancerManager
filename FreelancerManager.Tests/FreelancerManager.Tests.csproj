@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FreelancerManager.Domain\FreelancerManager.Domain.csproj" />
     <ProjectReference Include="..\FreelancerManager.Application\FreelancerManager.Application.csproj" />
+    <ProjectReference Include="..\FreelancerManager.Infrastructure\FreelancerManager.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

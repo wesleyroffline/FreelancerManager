@@ -10,9 +10,9 @@ public sealed class ReceiptService(
     ITaxCalculationStrategy taxStrategy,
     IContractRepository contractRepository) : IReceiptService
 {
-    public async Task<ReceiptResponseDto> CreateAsync(CreateReceiptRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<ReceiptResponseDto> CreateAsync(Guid userId, CreateReceiptRequestDto request, CancellationToken cancellationToken = default)
     {
-        var contract = await contractRepository.GetByIdAsync(request.ContractId, cancellationToken);
+        var contract = await contractRepository.GetByIdAsync(userId, request.ContractId, cancellationToken);
         if (contract is null)
             throw new NotFoundException("Contrato não encontrado.");
 
@@ -31,21 +31,21 @@ public sealed class ReceiptService(
         return MapToDto(receipt);
     }
 
-    public async Task<ReceiptResponseDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ReceiptResponseDto?> GetByIdAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
     {
-        var receipt = await repository.GetByIdAsync(id, cancellationToken);
+        var receipt = await repository.GetByIdAsync(userId, id, cancellationToken);
         return receipt is null ? null : MapToDto(receipt);
     }
 
-    public async Task<IReadOnlyList<ReceiptResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ReceiptResponseDto>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var receipts = await repository.GetAllAsync(cancellationToken);
+        var receipts = await repository.GetAllAsync(userId, cancellationToken);
         return receipts.Select(MapToDto).ToList();
     }
 
-    public async Task UpdateAsync(Guid id, UpdateReceiptRequestDto request, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(Guid userId, Guid id, UpdateReceiptRequestDto request, CancellationToken cancellationToken = default)
     {
-        var receipt = await repository.GetByIdAsync(id, cancellationToken)
+        var receipt = await repository.GetByIdAsync(userId, id, cancellationToken)
             ?? throw new NotFoundException("Recibo não encontrado.");
 
         var taxDeduction = taxStrategy.CalculateDeduction(request.GrossValue, request.CustomTaxPercentage);
@@ -55,9 +55,9 @@ public sealed class ReceiptService(
         await repository.UpdateAsync(receipt, cancellationToken);
     }
 
-    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
     {
-        var receipt = await repository.GetByIdAsync(id, cancellationToken);
+        var receipt = await repository.GetByIdAsync(userId, id, cancellationToken);
         if (receipt is null) return false;
 
         await repository.DeleteAsync(receipt, cancellationToken);

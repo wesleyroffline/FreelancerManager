@@ -7,9 +7,11 @@ namespace FreelancerManager.Application.Services;
 
 public sealed class ContractService(IContractRepository repository, IClientRepository clientRepository) : IContractService
 {
-    public async Task<ContractResponseDto> CreateAsync(CreateContractRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<ContractResponseDto> CreateAsync(Guid userId, CreateContractRequestDto request, CancellationToken cancellationToken = default)
     {
-        var client = await clientRepository.GetByIdAsync(request.ClientId, cancellationToken);
+        // Cliente de outro freelancer também resulta em 404:
+        // não vazamos a existência de dados alheios.
+        var client = await clientRepository.GetByIdAsync(userId, request.ClientId, cancellationToken);
         if (client is null)
             throw new NotFoundException("Cliente não encontrado.");
 
@@ -19,21 +21,21 @@ public sealed class ContractService(IContractRepository repository, IClientRepos
         return MapToDto(contract);
     }
 
-    public async Task<ContractResponseDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ContractResponseDto?> GetByIdAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
     {
-        var contract = await repository.GetByIdAsync(id, cancellationToken);
+        var contract = await repository.GetByIdAsync(userId, id, cancellationToken);
         return contract is null ? null : MapToDto(contract);
     }
 
-    public async Task<IReadOnlyList<ContractResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ContractResponseDto>> GetAllAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var contracts = await repository.GetAllAsync(cancellationToken);
+        var contracts = await repository.GetAllAsync(userId, cancellationToken);
         return contracts.Select(MapToDto).ToList();
     }
 
-    public async Task<ContractResponseDto> CompleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ContractResponseDto> CompleteAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
     {
-        var contract = await repository.GetByIdAsync(id, cancellationToken)
+        var contract = await repository.GetByIdAsync(userId, id, cancellationToken)
             ?? throw new NotFoundException("Contrato não encontrado.");
 
         contract.CompleteContract();
@@ -41,9 +43,9 @@ public sealed class ContractService(IContractRepository repository, IClientRepos
         return MapToDto(contract);
     }
 
-    public async Task<ContractResponseDto> CancelAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ContractResponseDto> CancelAsync(Guid userId, Guid id, CancellationToken cancellationToken = default)
     {
-        var contract = await repository.GetByIdAsync(id, cancellationToken)
+        var contract = await repository.GetByIdAsync(userId, id, cancellationToken)
             ?? throw new NotFoundException("Contrato não encontrado.");
 
         contract.CancelContract();
