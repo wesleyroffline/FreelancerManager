@@ -1,131 +1,202 @@
-FreelancerManager - Sistema de Gestão de Freelancer e Emissão de Recibos
+# FreelancerManager
 
-Um sistema Full-Stack desenvolvido para profissionais autônomos (designers, desenvolvedores, etc.) gerenciarem seus clientes, contratos e finanças de forma centralizada, incluindo a emissão automatizada de recibos.
+[![CI](https://github.com/wesleyroffline/FreelancerManager/actions/workflows/ci.yml/badge.svg)](https://github.com/wesleyroffline/FreelancerManager/actions/workflows/ci.yml)
 
-Sobre o Projeto
-Este projeto foi construído como a peça central do meu portfólio de desenvolvimento Back-end. O principal objetivo foi aplicar na prática padrões de arquitetura de software utilizados em ambientes corporativos, como Clean Architecture, Domain-Driven Design (DDD) e testes unitários.
+**[▶ Acessar a demo pública](https://freelancermanager.onrender.com/)**
 
-O grande diferencial técnico do projeto é o desacoplamento das regras de negócio. O cálculo de impostos, por exemplo, não fica engessado no domínio da aplicação; ele utiliza o Padrão Strategy, permitindo que diferentes regras de dedução (ou até mesmo nenhuma) sejam aplicadas de forma flexível.
+Sistema full-stack para profissionais autônomos gerenciarem clientes, contratos, recibos e finanças em um só lugar, com autenticação multiusuário e isolamento completo de dados entre freelancers.
 
-Stack de Tecnologias
-Back-end:
+Este projeto é a peça central do meu portfólio de desenvolvimento back-end. O objetivo foi aplicar, em um sistema funcional e publicado, padrões usados em ambientes corporativos: Clean Architecture, Domain-Driven Design (DDD), testes automatizados, integração contínua e deploy com Docker.
 
-C# e .NET 10
+## Demo
 
-ASP.NET Core Web API
+A demo está no ar em **https://freelancermanager.onrender.com/**, hospedada gratuitamente no Render.
 
-Entity Framework Core e SQLite (foco em portabilidade zero-config)
+- **Conta demo:** `demo@freelancermanager.dev` — a senha da conta demo será publicada aqui em breve. Enquanto isso, você também pode criar sua própria conta em segundos pela tela de cadastro.
+- A conta demo é criada automaticamente na inicialização, já com clientes, contratos e recibos fictícios para exploração.
+- **Cold start:** no plano gratuito, o serviço dorme após um período de inatividade, então o primeiro acesso pode demorar alguns segundos a mais enquanto ele acorda.
+- **Dados temporários:** o disco da demo é efêmero e o banco pode resetar em um novo deploy. Quando isso acontece, a conta demo e seus dados fictícios são recriados automaticamente pelo seed de inicialização. Não use a demo para guardar dados reais.
 
-Clean Architecture e DDD
+A documentação interativa da API também está disponível na demo, em [/swagger](https://freelancermanager.onrender.com/swagger).
 
-xUnit, Moq e FluentAssertions (Testes Unitários)
+## Funcionalidades
 
-Front-end:
+- Cadastro, listagem, consulta e exclusão de clientes.
+- Cadastro, listagem e consulta de contratos, com ciclo de vida: concluir ou cancelar um contrato ativo.
+- Emissão, listagem, consulta, atualização e exclusão de recibos, com cálculo automático do valor líquido (bruto menos deduções).
+- Cálculo de impostos flexível com o padrão **Strategy**: a dedução é informada em porcentagem na emissão do recibo (de 0% a 100%) e arredondada para duas casas decimais, sem engessar a regra no domínio.
+- Validação de CPF/CNPJ pelos dígitos verificadores e validação de formato de e-mail.
+- E-mail e documento do cliente únicos **por freelancer**: dois usuários diferentes podem cadastrar clientes com o mesmo e-mail/documento sem conflito.
+- Regra de integridade no back-end: um cliente com contratos ativos não pode ser excluído; a API responde **409**.
+- Referências verificadas: criar contrato para cliente inexistente ou recibo para contrato inexistente responde **404**.
+- Erros padronizados por middleware global, com respostas HTTP **400, 401, 404, 409 e 500** em formato consistente.
+- Front-end servido pela própria API, sem build: HTML, CSS e JavaScript vanilla consumindo os endpoints via Fetch API.
 
-HTML5 e CSS3
+## Autenticação e isolamento de dados
 
-JavaScript Vanilla (Fetch API para consumo dos endpoints e manipulação de DOM)
+- Autenticação **JWT multiusuário**: cada freelancer se cadastra, faz login e só enxerga os próprios clientes, contratos e recibos.
+- Senhas guardadas apenas como hash **PBKDF2-HMAC-SHA256** com salt aleatório por senha; nunca em texto puro.
+- Login com e-mail inexistente e login com senha errada devolvem o mesmo **401 genérico** ("E-mail ou senha inválidos."), sem revelar se o e-mail existe.
+- Cadastro com e-mail já utilizado devolve **409**; senha com menos de 8 caracteres é rejeitada.
+- Acessar, alterar ou excluir dado de outro usuário devolve **404**, como se ele não existisse — sem confirmar a existência do registro.
+- A chave de assinatura do JWT nunca fica no código: em desenvolvimento ela vem de **user-secrets** e, em produção, da variável de ambiente `Jwt__Key`. Sem uma chave válida (mínimo de 32 caracteres), a API se recusa a iniciar e explica o motivo.
+- No front-end, o token fica em `sessionStorage` e é descartado ao sair ou ao receber um 401.
 
-Arquitetura
-A solução está dividida em quatro camadas isoladas:
+## Stack
 
-Domain: O coração do sistema. Contém as entidades (User, Client, Contract, Receipt), Enums e as Exceções de Domínio. Não possui dependências externas.
+**Back-end**
 
-Application: Onde ficam os casos de uso, DTOs, Interfaces dos Repositórios e Serviços.
+- C# e .NET 10
+- ASP.NET Core Web API
+- Entity Framework Core com SQLite (portabilidade zero-config; migrations aplicadas automaticamente na inicialização)
+- Clean Architecture e DDD, com guard clauses no domínio
+- Autenticação JWT (Bearer) e hash de senha PBKDF2
 
-Infrastructure: Implementação do EF Core, mapeamentos Fluent API, configuração do DbContext e os repositórios de dados.
+**Front-end**
 
-API: Controllers, configuração de Injeção de Dependência, configuração do SQLite e Middlewares globais.
+- HTML5 e CSS3
+- JavaScript vanilla (Fetch API e manipulação de DOM, sem framework e sem etapa de build)
 
-Principais Funcionalidades
-Cadastro e listagem de Clientes e Contratos.
+**Qualidade e entrega**
 
-Emissão de recibos com cálculo automático do valor líquido (Bruto menos Deduções).
+- xUnit, Moq e FluentAssertions
+- GitHub Actions (CI com build e testes a cada push e pull request para a `main`)
+- Docker (imagem multi-stage) e deploy no Render
 
-Cálculo de impostos flexível (inserido via porcentagem no ato da emissão do recibo, de 0 a 100%, arredondado para 2 casas decimais).
+## Arquitetura
 
-Integridade referencial: regras que impedem a exclusão de clientes que possuem contratos ativos vinculados (regra aplicada no back-end; a API devolve 409).
+A solução é dividida em camadas com dependências apontando para dentro: o domínio não conhece banco, HTTP nem framework.
 
-Validação de CPF/CNPJ (dígitos verificadores) e de e-mail; e-mail e documento do cliente são únicos por freelancer.
+```mermaid
+flowchart LR
+    Web["FreelancerManagerWeb<br/>HTML/CSS/JS vanilla"] -->|Fetch API + JWT| API
+    subgraph API["FreelancerManager.API"]
+        Controllers["Controllers + middlewares<br/>auth, erros, Swagger, /health"]
+    end
+    API --> Application["FreelancerManager.Application<br/>casos de uso, DTOs, interfaces"]
+    Application --> Domain["FreelancerManager.Domain<br/>entidades, enums, exceções"]
+    Infrastructure["FreelancerManager.Infrastructure<br/>EF Core, repositórios, hash, JWT, seed demo"] --> Application
+    Infrastructure --> Domain
+    Infrastructure --> DB[("SQLite")]
+    API -.->|injeção de dependência| Infrastructure
+```
 
-Ciclo de vida do contrato: concluir ou cancelar um contrato ativo.
+- **Domain:** entidades (`User`, `Client`, `Contract`, `Receipt`), enums e exceções de domínio. Nenhuma dependência externa.
+- **Application:** casos de uso, DTOs, serviços e as interfaces de repositórios e segurança que a infraestrutura implementa.
+- **Infrastructure:** EF Core com mapeamentos Fluent API, repositórios, hash de senha, emissão de JWT e o seed da conta demo.
+- **API:** controllers, injeção de dependência, autenticação/autorização, middleware global de exceções, Swagger e o front-end estático.
+- **FreelancerManagerWeb:** interface do usuário, servida pela própria API na raiz `/`.
 
-Tratamento global de exceções para padronizar os retornos da API (HTTP 400, 401, 404, 409, 500).
+## Como rodar localmente
 
-Autenticação JWT multiusuário: cada freelancer se cadastra, faz login e só enxerga os próprios clientes, contratos e recibos. Acessar dado de outro usuário devolve 404, sem revelar que ele existe. Senhas são guardadas apenas como hash PBKDF2-HMAC-SHA256 com salt.
+Pré-requisitos: [.NET 10 SDK](https://dotnet.microsoft.com/download) e um navegador moderno. Não é preciso instalar servidor de banco de dados: o SQLite é criado e atualizado automaticamente na primeira execução.
 
-Endpoints de contratos
-PUT /api/contracts/{id}/complete — conclui um contrato ativo.
-
-PUT /api/contracts/{id}/cancel — cancela um contrato ativo.
-
-Concluir ou cancelar um contrato que não está ativo devolve 400; um id inexistente devolve 404.
-
-Erros da API
-404 — o recurso referenciado não existe (ex: criar um contrato para um cliente inexistente, ou um recibo para um contrato inexistente).
-
-409 — conflito com o estado atual (ex: excluir um cliente com contratos ativos, ou cadastrar um e-mail, documento ou número de recibo já utilizado).
-
-
-Autenticação
-Endpoints públicos:
-
-POST /api/auth/register — cria a conta (nome, e-mail, senha com pelo menos 8 caracteres) e já devolve o token JWT. E-mail já cadastrado devolve 409.
-
-POST /api/auth/login — devolve o token JWT. E-mail inexistente e senha errada devolvem o mesmo 401 genérico ("E-mail ou senha inválidos.").
-
-Endpoints protegidos (header Authorization: Bearer <token>):
-
-GET /api/auth/me — dados do usuário logado.
-
-Todos os endpoints de clientes, contratos e recibos exigem token válido e retornam apenas os dados do dono do token.
-
-A chave de assinatura do JWT nunca fica no código nem no appsettings.json. Em desenvolvimento, configure com user-secrets usando uma chave longa e aleatória gerada por você (pelo menos 32 caracteres; não reutilize exemplos de tutoriais):
-
-dotnet user-secrets set "Jwt:Key" "<sua-chave-longa-e-aleatoria>" --project FreelancerManager.API
-
-Em produção, use a variável de ambiente Jwt__Key. Sem uma chave válida, a API se recusa a iniciar e explica o motivo. No front-end, o token fica em sessionStorage e é descartado ao sair ou ao receber 401.
-
-Como rodar o projeto
-O projeto foi desenhado para ser facilmente testado por qualquer pessoa. O banco de dados SQLite é criado e atualizado automaticamente na primeira execução, sem a necessidade de instalar servidores de banco de dados.
-
-Pré-requisitos:
-
-.NET 10 SDK
-
-Um navegador web moderno
-
-Passo a passo:
-
-1 - Clone o repositório:
+```powershell
+# 1. Clone o repositório
 git clone https://github.com/wesleyroffline/FreelancerManager.git
 cd FreelancerManager
-2 - Configure a chave JWT com user-secrets (ver seção "Autenticação" acima). Sem ela a API não inicia.
-3 - Rode a API (as migrações do banco de dados serão aplicadas automaticamente):
+
+# 2. Configure a chave JWT com user-secrets, usando uma chave longa e
+#    aleatória gerada por você (mínimo de 32 caracteres).
+#    Sem ela, a API não inicia.
+dotnet user-secrets set "Jwt:Key" "<sua-chave-longa-e-aleatoria>" --project FreelancerManager.API
+
+# 3. Rode a API (as migrations são aplicadas automaticamente)
 dotnet run --project FreelancerManager.API
-4 - A API estará rodando em http://localhost:5148. Você pode acessar a documentação interativa (Swagger) em: http://localhost:5148/swagger.
-5 - Para abrir o Front-end, acesse http://localhost:5148/ no navegador. A API serve os arquivos da pasta FreelancerManagerWeb; não é mais necessário abrir o index.html via file://. Para apontar o front para outra API, defina window.FREELANCER_API_BASE_URL antes de carregar o app.js.
+```
 
-Observações
-- A migration da autenticação multiusuário (tabela de usuários, dono do cliente e índices únicos por usuário) já está no repositório e é aplicada automaticamente na inicialização.
-- Bancos locais antigos têm clientes sem dono e são incompatíveis com o isolamento: apague o arquivo freelancer.db local de desenvolvimento (na pasta FreelancerManager.API) antes de rodar a nova versão, e cadastre seu usuário pelo front-end.
-- O CORS aceita apenas origens locais (localhost / 127.0.0.1).
-- CI: a cada push ou pull request para a main, o GitHub Actions roda dotnet build e dotnet test.
+Depois, acesse:
 
-Deploy (demo pública)
-O projeto está preparado para deploy gratuito no Render via Docker, usando o Dockerfile e o blueprint render.yaml da raiz do repositório. A cada push na main, o Render reconstrói a imagem e publica a nova versão, com HTTPS automático.
+- **Front-end:** http://localhost:5148/
+- **Swagger:** http://localhost:5148/swagger
+- **Health check:** http://localhost:5148/health
 
-Variáveis de ambiente necessárias no painel do Render (nenhum segredo fica no código):
-- Jwt__Key — chave longa e aleatória de assinatura do JWT (pelo menos 32 caracteres), gerada só para produção.
-- Demo__Email e Demo__Password — conta demo da vitrine. Na inicialização, se essas variáveis existirem, a API cria esse usuário com clientes, contratos e recibos fictícios, para qualquer visitante explorar o sistema sem se cadastrar.
-- Swagger__Enabled=true — expõe o /swagger também fora do ambiente de desenvolvimento.
+> **Banco local antigo:** versões anteriores à autenticação multiusuário tinham clientes sem dono, incompatíveis com o isolamento de dados. Se você já rodou uma versão antiga, apague o arquivo `freelancer.db` local de desenvolvimento (na pasta `FreelancerManager.API`) antes de rodar a versão atual, e cadastre seu usuário pela tela inicial.
 
-Avisos honestos da demo gratuita: o serviço dorme após cerca de 15 minutos sem acesso, então o primeiro carregamento pode levar de 30 a 60 segundos; e o disco é efêmero, ou seja, o banco SQLite pode resetar em um novo deploy — por isso a conta demo é recriada automaticamente a cada inicialização. Para uso real e persistente, o próximo passo seria migrar para um PostgreSQL gerenciado.
+O CORS aceita apenas origens locais (localhost / 127.0.0.1); em produção, o front-end é servido pela mesma origem da API.
 
-Também é possível rodar a imagem localmente:
+## Como rodar com Docker
+
+```powershell
 docker build -t freelancermanager .
-docker run -p 8080:8080 -e Jwt__Key="<sua-chave-longa-e-aleatoria>" -e Demo__Email="demo@example.com" -e Demo__Password="<senha-demo>" freelancermanager
+docker run -p 8080:8080 -e Jwt__Key="<sua-chave-longa-e-aleatoria>" freelancermanager
+```
+
 Depois acesse http://localhost:8080/.
 
-Autor
-Wesley R Offline
+Para subir já com a conta demo e os dados fictícios, acrescente as variáveis opcionais do seed:
+
+```powershell
+docker run -p 8080:8080 `
+  -e Jwt__Key="<sua-chave-longa-e-aleatoria>" `
+  -e Demo__Email="demo@example.com" `
+  -e Demo__Password="<senha-da-conta-demo>" `
+  freelancermanager
+```
+
+## Deploy
+
+A demo pública roda no [Render](https://render.com), no plano gratuito, a partir do `Dockerfile` e do blueprint `render.yaml` da raiz do repositório. A cada push na `main`, o Render reconstrói a imagem e publica a nova versão, com HTTPS automático.
+
+Variáveis de ambiente configuradas no painel do Render (nenhum segredo fica no código):
+
+| Variável | Uso |
+| --- | --- |
+| `Jwt__Key` | Chave longa e aleatória de assinatura do JWT, gerada só para produção |
+| `Demo__Email` / `Demo__Password` | Conta demo criada pelo seed na inicialização, com dados fictícios |
+| `Swagger__Enabled` | `true` expõe o `/swagger` também fora do ambiente de desenvolvimento |
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+
+O health check da plataforma aponta para `GET /health`, e a aplicação lê a porta da variável `PORT` injetada pelo Render.
+
+## Testes
+
+```powershell
+dotnet test
+```
+
+A suíte tem **43 testes** cobrindo regras de domínio e validação (clientes, CPF/CNPJ, cálculo de impostos), autenticação (cadastro duplicado, senha curta, login e erro genérico), isolamento entre usuários, hash de senha e o seed da conta demo. O CI do GitHub Actions roda build e testes a cada push e pull request para a `main`.
+
+## Endpoints principais
+
+Endpoints públicos:
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Cria a conta (nome, e-mail e senha com pelo menos 8 caracteres) e já devolve o token JWT |
+| `POST` | `/api/auth/login` | Devolve o token JWT; credenciais inválidas retornam o mesmo 401 genérico |
+| `GET` | `/health` | Health check da plataforma de deploy |
+
+Endpoints protegidos (header `Authorization: Bearer <token>`), sempre restritos aos dados do dono do token:
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `GET` | `/api/auth/me` | Dados do usuário logado |
+| `POST` | `/api/clients` | Cadastra um cliente |
+| `GET` | `/api/clients` | Lista os clientes do usuário |
+| `GET` | `/api/clients/{id}` | Consulta um cliente |
+| `DELETE` | `/api/clients/{id}` | Exclui um cliente (409 se houver contratos ativos) |
+| `POST` | `/api/contracts` | Cadastra um contrato para um cliente do usuário |
+| `GET` | `/api/contracts` | Lista os contratos do usuário |
+| `GET` | `/api/contracts/{id}` | Consulta um contrato |
+| `PUT` | `/api/contracts/{id}/complete` | Conclui um contrato ativo |
+| `PUT` | `/api/contracts/{id}/cancel` | Cancela um contrato ativo |
+| `POST` | `/api/receipts` | Emite um recibo para um contrato do usuário |
+| `GET` | `/api/receipts` | Lista os recibos do usuário |
+| `GET` | `/api/receipts/{id}` | Consulta um recibo |
+| `PUT` | `/api/receipts/{id}` | Atualiza um recibo |
+| `DELETE` | `/api/receipts/{id}` | Exclui um recibo |
+
+Concluir ou cancelar um contrato que não está ativo devolve 400; um id inexistente — ou pertencente a outro usuário — devolve 404.
+
+## Roadmap
+
+- [ ] Screenshots da interface neste README
+- [ ] CRUD completo, com edição de clientes e contratos, busca e paginação nas listagens
+- [ ] Refresh token e recuperação de senha
+- [ ] PostgreSQL gerenciado para persistência real em produção
+- [ ] Confirmação de e-mail e rate limiting no login
+
+## Autor
+
+**Wesley R Offline** — [github.com/wesleyroffline](https://github.com/wesleyroffline)
