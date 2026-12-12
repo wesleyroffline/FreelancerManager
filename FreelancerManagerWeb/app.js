@@ -1,8 +1,13 @@
 // A URL pode ser configurada antes deste script, ex.:
 // <script>window.FREELANCER_API_BASE_URL = 'http://localhost:5148/api';</script>
-// Sem ela, usa o localhost padrão. Quando o front é servido pela própria
-// API (http://localhost:5148/), o ideal é apontar para a mesma origem.
-const API_BASE_URL = (window.FREELANCER_API_BASE_URL || 'http://localhost:5148/api').replace(/\/$/, '');
+// Sem ela, usa a mesma origem da página (front servido pela própria API,
+// local ou na demo). Abrindo o index.html direto do disco (file://), cai
+// para o localhost padrão.
+const API_BASE_URL = (window.FREELANCER_API_BASE_URL || (
+    window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null'
+        ? 'http://localhost:5148/api'
+        : `${window.location.origin}/api`
+)).replace(/\/$/, '');
 
 // Variáveis Globais
 const clientForm = document.getElementById('client-form');
