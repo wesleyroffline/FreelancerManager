@@ -99,9 +99,14 @@ public sealed class Receipt
             throw new DomainException("As deduções não podem ser maiores que o valor bruto.");
     }
 
+    private static readonly string[] AllowedPaymentMethods =
+        ["PIX", "Transferência Bancária", "Cartão de Crédito", "Boleto", "Dinheiro"];
+
     private static void ValidatePaymentMethod(string paymentMethod)
     {
-        if (string.IsNullOrWhiteSpace(paymentMethod))
-            throw new DomainException("A forma de pagamento é obrigatória.");
+        if (string.IsNullOrWhiteSpace(paymentMethod)
+            || !AllowedPaymentMethods.Contains(paymentMethod.Trim(), StringComparer.OrdinalIgnoreCase))
+            throw new DomainException(
+                "A forma de pagamento é inválida. Valores aceitos: PIX, Transferência Bancária, Cartão de Crédito, Boleto ou Dinheiro.");
     }
 }

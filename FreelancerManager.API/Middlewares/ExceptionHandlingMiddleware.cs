@@ -30,18 +30,30 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
 
 		switch (exception)
 		{
-			// 1. Erros de Regra de Negócio do Domínio (Guard Clauses)
+			// 1. Recurso referenciado não existe
+			case NotFoundException notFoundEx:
+				statusCode = HttpStatusCode.NotFound;
+				message = notFoundEx.Message;
+				break;
+
+			// 2. Operação conflita com o estado atual (ex: excluir cliente com contratos ativos)
+			case ConflictException conflictEx:
+				statusCode = HttpStatusCode.Conflict;
+				message = conflictEx.Message;
+				break;
+
+			// 3. Erros de Regra de Negócio do Domínio (Guard Clauses)
 			case DomainException domainEx:
 				statusCode = HttpStatusCode.BadRequest;
 				message = domainEx.Message;
 				break;
 
-			// 2. Erros do SQLite (Ex: UNIQUE constraint)
+			// 4. Erros do SQLite (Ex: UNIQUE constraint)
 			case DbUpdateException dbEx when dbEx.InnerException is SqliteException sqliteEx:
 				if (sqliteEx.Message.Contains("UNIQUE constraint failed"))
 				{
 					statusCode = HttpStatusCode.Conflict; // 409
-					message = "Já existe um registro com este valor único (ex: Número do Recibo já utilizado).";
+					message = "Já existe um registro com este valor único (ex: e-mail, documento ou número do recibo já utilizado).";
 				}
 				else
 				{

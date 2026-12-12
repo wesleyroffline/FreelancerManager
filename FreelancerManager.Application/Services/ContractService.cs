@@ -1,13 +1,18 @@
 using FreelancerManager.Application.DTOs;
 using FreelancerManager.Application.Interfaces.Repositories;
 using FreelancerManager.Domain.Entities;
+using FreelancerManager.Domain.Exceptions;
 
 namespace FreelancerManager.Application.Services;
 
-public sealed class ContractService(IContractRepository repository) : IContractService
+public sealed class ContractService(IContractRepository repository, IClientRepository clientRepository) : IContractService
 {
     public async Task<ContractResponseDto> CreateAsync(CreateContractRequestDto request, CancellationToken cancellationToken = default)
     {
+        var client = await clientRepository.GetByIdAsync(request.ClientId, cancellationToken);
+        if (client is null)
+            throw new NotFoundException("Cliente não encontrado.");
+
         var contract = new Contract(request.ClientId, request.Title, request.TotalValue, request.StartDate);
         await repository.AddAsync(contract, cancellationToken);
 
@@ -26,6 +31,26 @@ public sealed class ContractService(IContractRepository repository) : IContractS
         return contracts.Select(MapToDto).ToList();
     }
 
+    public async Task<ContractResponseDto> CompleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var contract = await repository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Contrato não encontrado.");
+
+        contract.CompleteContract();
+        await repository.UpdateAsync(contract, cancellationToken);
+        return MapToDto(contract);
+    }
+
+    public async Task<ContractResponseDto> CancelAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var contract = await repository.GetByIdAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Contrato não encontrado.");
+
+        contract.CancelContract();
+        await repository.UpdateAsync(contract, cancellationToken);
+        return MapToDto(contract);
+    }
+
     private static ContractResponseDto MapToDto(Contract contract)
     {
         return new ContractResponseDto(
@@ -33,7 +58,7 @@ public sealed class ContractService(IContractRepository repository) : IContractS
             contract.ClientId,
             contract.Title,
             contract.TotalValue,
-            (int)contract.Status, // Convertendo o Enum para int para facilitar no JSON
+            contract.Status.ToString(),
             contract.StartDate);
     }
 }

@@ -16,5 +16,18 @@ public sealed class ClientConfiguration : IEntityTypeConfiguration<Client>
         builder.Property(c => c.Email).IsRequired().HasMaxLength(100);
         builder.Property(c => c.Document).IsRequired().HasMaxLength(20);
         builder.Property(c => c.CreatedAt).IsRequired();
+
+        // E-mail e documento são únicos. Gere a migration correspondente
+        // antes de rodar em um banco existente:
+        // dotnet ef migrations add AddClientUniqueIndexes
+        //   --project FreelancerManager.Infrastructure
+        //   --startup-project FreelancerManager.API
+        builder.HasIndex(c => c.Email)
+            .IsUnique()
+            .HasDatabaseName("IX_Clients_Email_Unique");
+
+        builder.HasIndex(c => c.Document)
+            .IsUnique()
+            .HasDatabaseName("IX_Clients_Document_Unique");
     }
 }

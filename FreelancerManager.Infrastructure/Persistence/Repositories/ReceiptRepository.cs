@@ -22,16 +22,15 @@ public sealed class ReceiptRepository(FreelancerManagerDbContext context) : IRec
         return await context.Receipts.AsNoTracking().ToListAsync(cancellationToken);
     }
 
-    public void Update(Receipt receipt)
+    public async Task UpdateAsync(Receipt receipt, CancellationToken cancellationToken = default)
     {
         context.Receipts.Update(receipt);
-        context.SaveChanges();
+        await context.SaveChangesAsync(cancellationToken);
     }
 
-    // O MÉTODO DELETE PRECISA ESTAR AQUI DENTRO E COM "public"
-    public void Delete(Receipt receipt)
+    public async Task DeleteAsync(Receipt receipt, CancellationToken cancellationToken = default)
     {
         context.Receipts.Remove(receipt);
-        context.SaveChanges();
+        await context.SaveChangesAsync(cancellationToken);
     }
 }

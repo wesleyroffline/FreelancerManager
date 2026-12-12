@@ -22,9 +22,9 @@ public sealed class ClientRepository(FreelancerManagerDbContext context) : IClie
         return await context.Clients.AsNoTracking().ToListAsync(cancellationToken);
     }
 
-    public void Delete(Client client)
+    public async Task DeleteAsync(Client client, CancellationToken cancellationToken = default)
     {
         context.Clients.Remove(client);
-        context.SaveChanges();
+        await context.SaveChangesAsync(cancellationToken);
     }
 }

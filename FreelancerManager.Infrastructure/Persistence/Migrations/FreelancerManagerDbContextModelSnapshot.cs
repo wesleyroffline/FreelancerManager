@@ -42,6 +42,14 @@ namespace FreelancerManager.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Document")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Clients_Document_Unique");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Clients_Email_Unique");
+
                     b.ToTable("Clients", (string)null);
                 });
 

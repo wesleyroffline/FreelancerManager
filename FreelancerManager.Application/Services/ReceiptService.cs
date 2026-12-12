@@ -7,10 +7,15 @@ namespace FreelancerManager.Application.Services;
 
 public sealed class ReceiptService(
     IReceiptRepository repository,
-    ITaxCalculationStrategy taxStrategy) : IReceiptService
+    ITaxCalculationStrategy taxStrategy,
+    IContractRepository contractRepository) : IReceiptService
 {
     public async Task<ReceiptResponseDto> CreateAsync(CreateReceiptRequestDto request, CancellationToken cancellationToken = default)
     {
+        var contract = await contractRepository.GetByIdAsync(request.ContractId, cancellationToken);
+        if (contract is null)
+            throw new NotFoundException("Contrato não encontrado.");
+
         var taxDeduction = taxStrategy.CalculateDeduction(request.GrossValue, request.CustomTaxPercentage);
 
         var receipt = new Receipt(
@@ -38,17 +43,16 @@ public sealed class ReceiptService(
         return receipts.Select(MapToDto).ToList();
     }
 
-    // --- MÉTODOS NOVOS ADICIONADOS AQUI DENTRO ---
     public async Task UpdateAsync(Guid id, UpdateReceiptRequestDto request, CancellationToken cancellationToken = default)
     {
         var receipt = await repository.GetByIdAsync(id, cancellationToken)
-            ?? throw new DomainException("Recibo não encontrado.");
+            ?? throw new NotFoundException("Recibo não encontrado.");
 
         var taxDeduction = taxStrategy.CalculateDeduction(request.GrossValue, request.CustomTaxPercentage);
 
         receipt.Update(request.GrossValue, taxDeduction, request.PaymentMethod);
 
-        repository.Update(receipt);
+        await repository.UpdateAsync(receipt, cancellationToken);
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -56,7 +60,7 @@ public sealed class ReceiptService(
         var receipt = await repository.GetByIdAsync(id, cancellationToken);
         if (receipt is null) return false;
 
-        repository.Delete(receipt);
+        await repository.DeleteAsync(receipt, cancellationToken);
         return true;
     }
 
@@ -79,9 +83,13 @@ public sealed class StandardTaxCalculationStrategy : ITaxCalculationStrategy
 {
     public decimal CalculateDeduction(decimal grossValue, decimal customTaxPercentage)
     {
-        if (customTaxPercentage <= 0) return 0;
+        if (customTaxPercentage < 0 || customTaxPercentage > 100)
+            throw new DomainException("A porcentagem de imposto deve estar entre 0 e 100.");
+
+        if (customTaxPercentage == 0)
+            return 0;
 
         var percentageAsDecimal = customTaxPercentage / 100m;
-        return grossValue * percentageAsDecimal;
+        return Math.Round(grossValue * percentageAsDecimal, 2, MidpointRounding.AwayFromZero);
     }
 }

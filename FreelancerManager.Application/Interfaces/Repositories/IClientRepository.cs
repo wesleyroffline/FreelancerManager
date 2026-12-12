@@ -8,5 +8,5 @@ public interface IClientRepository
     Task<Client?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Client>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    void Delete(Client client);
+    Task DeleteAsync(Client client, CancellationToken cancellationToken = default);
 }
